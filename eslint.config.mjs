@@ -29,6 +29,21 @@ export default defineConfig([
                     selector: 'TSModuleDeclaration',
                     message: 'Namespaces/modules are not allowed under erasableSyntaxOnly.',
                 },
+                {
+                    selector: 'CallExpression > CallExpression',
+                    message:
+                        'Do not invoke a function inside another function argument list; assign to a local variable first.',
+                },
+                {
+                    selector: 'CallExpression > AwaitExpression',
+                    message: 'Do not await inside a function argument list; assign to a local variable first.',
+                },
+                {
+                    selector:
+                        'BlockStatement > VariableDeclaration[declarations.length=1] + ReturnStatement[argument.type="Identifier"]',
+                    message:
+                        'Avoid assigning to a variable solely to return it on the next line; return the expression directly.',
+                },
             ],
             '@typescript-eslint/consistent-type-imports': [
                 'error',
@@ -42,6 +57,10 @@ export default defineConfig([
                             group: ['.*'],
                             importNames: ['*'],
                             message: 'Relative imports must use explicit .ts extensions.',
+                        },
+                        {
+                            group: ['**/core', '**/core/**', '../core', '../core/**', '../../core', '../../core/**'],
+                            message: 'src/helpers/ must remain pure and cannot import from src/core/.',
                         },
                     ],
                 },

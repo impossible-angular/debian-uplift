@@ -1,10 +1,10 @@
-import fs from 'node:fs/promises'
 import type { ArchFormat, ArchResolver } from './arch.ts'
 import type { FileDownloader } from './downloader.ts'
 import type { ChecksumVerifier } from './verifier.ts'
 import type { PackageInstaller } from './installer.ts'
+import { cleanupTempFiles, readUtf8File } from '../helpers/files.ts'
 
-export interface DebPackageSpec {
+export interface PackageSpec {
     name: string
     archFormat?: ArchFormat
     getArtifactUrl: (arch: string) => string
@@ -25,24 +25,19 @@ function parseSha256File(content: string): string {
     return token.toLowerCase()
 }
 
-async function cleanupTempFiles(paths: string[]): Promise<void> {
-    await Promise.all(paths.map((filePath) => fs.unlink(filePath).catch(() => {})))
-}
-
-export async function runDebInstallPipeline(spec: DebPackageSpec, deps: PipelineDeps): Promise<void> {
+export async function runInstallPipeline(spec: PackageSpec, deps: PipelineDeps): Promise<void> {
     const arch = deps.resolveArch(spec.archFormat)
     const artifactUrl = spec.getArtifactUrl(arch)
     const artifactTmpPath = spec.getArtifactTmpPath(arch)
     const sha256Url = spec.getSha256Url(arch)
     const sha256TmpPath = spec.getSha256TmpPath(arch)
 
-    console.log(`[1/3] Downloading ${spec.name} (${arch}) and SHA-256...`)
-    await Promise.all([
-        deps.downloader.downloadFile(artifactUrl, artifactTmpPath),
-        deps.downloader.downloadFile(sha256Url, sha256TmpPath),
-    ])
+    console.log(`[1/3] Downloading Artifact and SHA-256...`)
+    await deps.downloader.downloadFile(artifactUrl, artifactTmpPath)
+    await deps.downloader.downloadFile(sha256Url, sha256TmpPath)
 
-    const expectedSha = parseSha256File(await fs.readFile(sha256TmpPath, 'utf8'))
+    const sha256Content = await readUtf8File(sha256TmpPath)
+    const expectedSha = parseSha256File(sha256Content)
 
     console.log(`[2/3] Verifying SHA-256 checksum...`)
     const isValid = await deps.verifier.verifySha256(artifactTmpPath, expectedSha)
