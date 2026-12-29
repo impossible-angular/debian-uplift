@@ -27,12 +27,12 @@ export async function runInstallPipeline(spec: PackageSpec, deps: PipelineDeps):
     const sha256Url = spec.getSha256Url(arch)
     const sha256TmpPath = spec.getSha256TmpPath(arch)
 
-    console.log(`[1/3] Downloading Artifact and SHA-256...`)
-    await deps.downloader.downloadFile(artifactUrl, artifactTmpPath)
-    await deps.downloader.downloadFile(sha256Url, sha256TmpPath)
-
     const tempFiles = [artifactTmpPath, sha256TmpPath]
     try {
+        console.log(`[1/3] Downloading Artifact and SHA-256...`)
+        await deps.downloader.downloadFile(artifactUrl, artifactTmpPath)
+        await deps.downloader.downloadFile(sha256Url, sha256TmpPath)
+
         console.log(`[2/3] Verifying SHA-256 checksum...`)
         const isValid = await deps.verifier.verifySha256(artifactTmpPath, sha256TmpPath)
         if (!isValid) {

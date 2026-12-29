@@ -12,6 +12,7 @@ const deps = {
     resolveArch: getHostArch,
 }
 
+
 const menu = buildMenu(deps)
 startMenu(menu).catch((err) => {
     console.error(err)

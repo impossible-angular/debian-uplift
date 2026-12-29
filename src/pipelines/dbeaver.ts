@@ -10,7 +10,7 @@ const dbeaverSpec: PackageSpec = {
     },
     getArtifactTmpPath: (arch) => getTmpFilePath(`dbeaver-ce-${arch}.deb`),
     getSha256Url: (arch) => {
-        return `https://dbeaver.io/files/checksum/dbeaver-ce_latest_${arch}.deb.sha256`
+        return `https://dbeaver.io/files/checksum/dbeaver-ce-latest-linux-${arch}.deb.sha256`
     },
     getSha256TmpPath: (arch) => getTmpFilePath(`dbeaver-ce-${arch}.deb.sha256`),
 }
