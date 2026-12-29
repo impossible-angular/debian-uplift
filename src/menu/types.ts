@@ -1,11 +1,11 @@
 export interface MenuAction {
-    id: string;
-    label: string;
-    run: () => Promise<void>;
+    id: string
+    label: string
+    run: () => Promise<void>
 }
 
 export interface MenuCategory {
-    id: string;
-    label: string;
-    items: MenuAction[];
+    id: string
+    label: string
+    items: MenuAction[]
 }

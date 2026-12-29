@@ -29,10 +29,7 @@ async function cleanupTempFiles(paths: string[]): Promise<void> {
     await Promise.all(paths.map((filePath) => fs.unlink(filePath).catch(() => {})))
 }
 
-export async function runDebInstallPipeline(
-    spec: DebPackageSpec,
-    deps: PipelineDeps,
-): Promise<void> {
+export async function runDebInstallPipeline(spec: DebPackageSpec, deps: PipelineDeps): Promise<void> {
     const arch = deps.resolveArch(spec.archFormat)
     const artifactUrl = spec.getArtifactUrl(arch)
     const artifactTmpPath = spec.getArtifactTmpPath(arch)

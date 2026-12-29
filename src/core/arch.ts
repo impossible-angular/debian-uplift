@@ -14,10 +14,7 @@ map: {
 }
 */
 
-export type ArchFormat =
-    | { kind: 'deb' }
-    | { kind: 'uname' }
-    | { kind: 'map'; map: Record<UnameArch, string> }
+export type ArchFormat = { kind: 'deb' } | { kind: 'uname' } | { kind: 'map'; map: Record<UnameArch, string> }
 
 export type ArchResolver = (format?: ArchFormat) => string
 
