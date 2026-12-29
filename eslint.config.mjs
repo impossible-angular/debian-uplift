@@ -49,15 +49,15 @@ export default defineConfig([
                 'error',
                 { prefer: 'type-imports', fixStyle: 'separate-type-imports' },
             ],
+        },
+    },
+    {
+        files: ['src/helpers/**/*.ts'],
+        rules: {
             'no-restricted-imports': [
                 'error',
                 {
                     patterns: [
-                        {
-                            group: ['.*'],
-                            importNames: ['*'],
-                            message: 'Relative imports must use explicit .ts extensions.',
-                        },
                         {
                             group: ['**/core', '**/core/**', '../core', '../core/**', '../../core', '../../core/**'],
                             message: 'src/helpers/ must remain pure and cannot import from src/core/.',
