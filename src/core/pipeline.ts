@@ -2,7 +2,7 @@ import type { ArchFormat, ArchResolver } from './arch.ts'
 import type { FileDownloader } from './downloader.ts'
 import type { ChecksumVerifier } from './verifier.ts'
 import type { PackageInstaller } from './installer.ts'
-import { cleanupTempFiles, readUtf8File } from '../helpers/files.ts'
+import { cleanupTempFiles } from '../helpers/files.ts'
 
 export interface PackageSpec {
     name: string
@@ -20,11 +20,6 @@ export interface PipelineDeps {
     resolveArch: ArchResolver
 }
 
-function parseSha256File(content: string): string {
-    const token = content.trim().split(/\s+/)[0] ?? ''
-    return token.toLowerCase()
-}
-
 export async function runInstallPipeline(spec: PackageSpec, deps: PipelineDeps): Promise<void> {
     const arch = deps.resolveArch(spec.archFormat)
     const artifactUrl = spec.getArtifactUrl(arch)
@@ -36,21 +31,18 @@ export async function runInstallPipeline(spec: PackageSpec, deps: PipelineDeps):
     await deps.downloader.downloadFile(artifactUrl, artifactTmpPath)
     await deps.downloader.downloadFile(sha256Url, sha256TmpPath)
 
-    const sha256Content = await readUtf8File(sha256TmpPath)
-    const expectedSha = parseSha256File(sha256Content)
-
-    console.log(`[2/3] Verifying SHA-256 checksum...`)
-    const isValid = await deps.verifier.verifySha256(artifactTmpPath, expectedSha)
-    if (!isValid) {
-        await cleanupTempFiles([artifactTmpPath, sha256TmpPath])
-        throw new Error(`SHA-256 verification failed for ${spec.name}!`)
-    }
-
-    console.log(`[3/3] Installing ${artifactTmpPath} via apt-get...`)
+    const tempFiles = [artifactTmpPath, sha256TmpPath]
     try {
+        console.log(`[2/3] Verifying SHA-256 checksum...`)
+        const isValid = await deps.verifier.verifySha256(artifactTmpPath, sha256TmpPath)
+        if (!isValid) {
+            throw new Error(`SHA-256 verification failed for ${spec.name}!`)
+        }
+
+        console.log(`[3/3] Installing ${artifactTmpPath} via apt-get...`)
         await deps.installer.installDeb(artifactTmpPath)
         console.log(`${spec.name} installed successfully.`)
     } finally {
-        await cleanupTempFiles([artifactTmpPath, sha256TmpPath])
+        await cleanupTempFiles(tempFiles)
     }
 }
