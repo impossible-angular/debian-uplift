@@ -1,4 +1,4 @@
-export interface MenuAction {
+export interface MenuItem {
     id: string
     label: string
     run: () => Promise<void>
@@ -7,5 +7,5 @@ export interface MenuAction {
 export interface MenuCategory {
     id: string
     label: string
-    items: MenuAction[]
+    items: MenuItem[]
 }

@@ -1,5 +1,6 @@
 import type { MenuCategory } from './menu-types.ts'
-import { installDbeaver }    from '../pipelines/dbeaver.ts'
+import { installDbeaver } from '../pipelines/dbeaver.ts'
+import { printStyled } from '../helpers/print-styled.ts'
 
 export function menuCategory(): MenuCategory[] {
     return [
@@ -13,9 +14,16 @@ export function menuCategory(): MenuCategory[] {
             label: 'Developing Apps',
             items: [
                 {
-                    id: '21',
+                    id: '201',
                     label: 'Install DBeaver',
                     run: () => installDbeaver(),
+                },
+                {
+                    id: '202',
+                    label: 'Install Test',
+                    run: async () => {
+                        printStyled('Test')
+                    },
                 },
             ],
         },
