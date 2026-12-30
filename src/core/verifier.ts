@@ -9,11 +9,35 @@ export interface ChecksumVerifier {
 
 export class CryptoVerifier implements ChecksumVerifier {
     async verifySha256(filePath: string, sha256Path: string): Promise<boolean> {
-        const sha256Content = await readUtf8File(sha256Path)
-        const normalizedExpected = parseSha256File(sha256Content)
+        const sha256Content = await this.readChecksumFile(sha256Path)
+        const normalizedExpected = this.parseChecksum(sha256Content, sha256Path)
+        const actualHash = await this.hashArtifact(filePath)
+        const normalizedActual = actualHash.toLowerCase()
+        return normalizedActual === normalizedExpected
+    }
 
-        const actualHash = await computeSha256Hex(filePath)
-        return actualHash.toLowerCase() === normalizedExpected
+    private async readChecksumFile(sha256Path: string): Promise<string> {
+        try {
+            return await readUtf8File(sha256Path)
+        } catch (err) {
+            throw new Error(`Failed to read SHA-256 file at ${sha256Path}`, { cause: err })
+        }
+    }
+
+    private parseChecksum(content: string, sha256Path: string): string {
+        try {
+            return parseSha256File(content)
+        } catch (err) {
+            throw new Error(`Invalid SHA-256 format in ${sha256Path}`, { cause: err })
+        }
+    }
+
+    private async hashArtifact(filePath: string): Promise<string> {
+        try {
+            return await computeSha256Hex(filePath)
+        } catch (err) {
+            throw new Error(`Failed to compute SHA-256 for ${filePath}`, { cause: err })
+        }
     }
 }
 

@@ -1,12 +1,12 @@
-import type { ArchFormat, ArchResolver } from './arch.ts'
-import type { FileDownloader } from './downloader.ts'
-import type { ChecksumVerifier } from './verifier.ts'
-import type { PackageInstaller } from './installer.ts'
+import { type ArchFormat, type ArchResolver, getHostArch } from './arch.ts'
+import { type FileDownloader, HttpDownloader } from './downloader.ts'
+import { type ChecksumVerifier, CryptoVerifier } from './verifier.ts'
+import { AptInstaller, type PackageInstaller } from './installer.ts'
 import { cleanupTempFiles } from '../helpers/files.ts'
 
 export interface InstallPackageSpec {
     name: string
-    archFormat?: ArchFormat
+    archFormat: ArchFormat
     getArtifactUrl: (arch: string) => string
     getArtifactTmpPath: (arch: string) => string
     getSha256Url: (arch: string) => string
@@ -20,7 +20,21 @@ export interface InstallPipelineDeps {
     resolveArch: ArchResolver
 }
 
-export async function runInstallPipeline(spec: InstallPackageSpec, deps: InstallPipelineDeps): Promise<void> {
+function createInstallPipelineDeps(): InstallPipelineDeps {
+    const downloader = new HttpDownloader()
+    const verifier = new CryptoVerifier()
+    const installer = new AptInstaller()
+
+    return {
+        downloader,
+        verifier,
+        installer,
+        resolveArch: getHostArch,
+    }
+}
+
+export async function runInstallPipeline(spec: InstallPackageSpec): Promise<void> {
+    const deps: InstallPipelineDeps = createInstallPipelineDeps()
     const arch = deps.resolveArch(spec.archFormat)
     const artifactUrl = spec.getArtifactUrl(arch)
     const artifactTmpPath = spec.getArtifactTmpPath(arch)
