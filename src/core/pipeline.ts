@@ -4,7 +4,7 @@ import type { ChecksumVerifier } from './verifier.ts'
 import type { PackageInstaller } from './installer.ts'
 import { cleanupTempFiles } from '../helpers/files.ts'
 
-export interface PackageSpec {
+export interface InstallPackageSpec {
     name: string
     archFormat?: ArchFormat
     getArtifactUrl: (arch: string) => string
@@ -13,14 +13,14 @@ export interface PackageSpec {
     getSha256TmpPath: (arch: string) => string
 }
 
-export interface PipelineDeps {
+export interface InstallPipelineDeps {
     downloader: FileDownloader
     verifier: ChecksumVerifier
     installer: PackageInstaller
     resolveArch: ArchResolver
 }
 
-export async function runInstallPipeline(spec: PackageSpec, deps: PipelineDeps): Promise<void> {
+export async function runInstallPipeline(spec: InstallPackageSpec, deps: InstallPipelineDeps): Promise<void> {
     const arch = deps.resolveArch(spec.archFormat)
     const artifactUrl = spec.getArtifactUrl(arch)
     const artifactTmpPath = spec.getArtifactTmpPath(arch)
