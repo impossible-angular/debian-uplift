@@ -1,11 +1,12 @@
-import { buildMenu } from './menu/registry.ts'
-import { startMenu } from './menu/cli.ts'
+import { menuCategory }     from './menu/menu-category.ts'
+import { menu }             from './menu/menu.ts'
 import { isRunningUnderSu } from './helpers/env.ts'
+import { printStyled } from './helpers/print-styled.ts'
 
 export interface CliIo {
     isRunningUnderSu: () => Promise<boolean>
-    buildMenu: typeof buildMenu
-    startMenu: typeof startMenu
+    buildMenu: typeof menuCategory
+    startMenu: typeof menu
     log: (message: string) => void
     error: (message: unknown) => void
     exit: (code: number) => void
@@ -14,10 +15,10 @@ export interface CliIo {
 export function createDefaultIo(): CliIo {
     return {
         isRunningUnderSu,
-        buildMenu,
-        startMenu,
+        buildMenu: menuCategory,
+        startMenu: menu,
         log: (message) => {
-            console.log(message)
+            printStyled(message)
         },
         error: (message) => {
             console.error(message)
