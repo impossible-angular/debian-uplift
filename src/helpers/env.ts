@@ -59,8 +59,7 @@ async function hasSuInAncestry(startPid: number): Promise<boolean> {
 
 async function readProcComm(commPath: string): Promise<string> {
     try {
-        const content = await fs.readFile(commPath, 'utf8')
-        return content
+        return await fs.readFile(commPath, 'utf8')
     } catch {
         return ''
     }

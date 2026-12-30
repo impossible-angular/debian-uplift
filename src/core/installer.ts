@@ -7,7 +7,7 @@ export interface PackageInstaller {
 export class AptInstaller implements PackageInstaller {
     async installDeb(debPath: string): Promise<void> {
         return new Promise((resolve, reject) => {
-            const child = spawn('sudo', ['apt-get', 'install', '-y', debPath], {
+            const child = spawn('apt-get', ['install', '-y', debPath], {
                 stdio: 'inherit',
             })
             child.on('close', (code) => {

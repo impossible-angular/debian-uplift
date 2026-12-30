@@ -1,8 +1,7 @@
 import type { MenuCategory } from './types.ts'
-import type { PipelineDeps } from '../core/pipeline.ts'
 import { installDbeaver } from '../pipelines/dbeaver.ts'
 
-export function buildMenu(deps: PipelineDeps): MenuCategory[] {
+export function buildMenu(): MenuCategory[] {
     return [
         {
             id: '1',
@@ -16,7 +15,7 @@ export function buildMenu(deps: PipelineDeps): MenuCategory[] {
                 {
                     id: '21',
                     label: 'Install db-beaver',
-                    run: () => installDbeaver(deps),
+                    run: () => installDbeaver(),
                 },
             ],
         },
