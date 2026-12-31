@@ -72,11 +72,14 @@ function readLineRaw(
     state: MenuViewState,
 ): Promise<{ line: string; keyName?: string }> {
     return new Promise((resolve) => {
+        // setup listener
         const wasRaw = Boolean(input.isRaw)
         readline.emitKeypressEvents(input)
+        // immediate single-key reads for interactive terminal isTTY=true
         if (input.isTTY) {
             input.setRawMode(true)
         }
+        // events won't arrive until resume() runs
         input.resume()
 
         let buffer = state.buffer
@@ -91,6 +94,7 @@ function readLineRaw(
             renderMenu(categories, { buffer, inSearch, searchResults, promptLabel })
         }
 
+        // Remove the keypress listener and restore the TTY to its original raw-mode state.
         const cleanup = () => {
             input.off('keypress', onKeypress)
             if (input.isTTY) {
@@ -124,8 +128,8 @@ function readLineRaw(
                     searchResults = findSearchMatches(categories, buffer)
                     promptLabel =
                         searchResults.length === 1
-                            ? `Press Enter to chose [${searchResults[0].item.id}]`
-                            : 'Press Enter to exit from search'
+                            ? `Press Enter to run [${searchResults[0].item.id}]`
+                            : 'Press Enter to exit from search: '
                 } else {
                     inSearch = false
                     searchResults = []
@@ -150,6 +154,7 @@ function readLineRaw(
         }
 
         redraw()
+        // attach listener
         input.on('keypress', onKeypress)
     })
 }

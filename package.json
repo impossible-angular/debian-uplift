@@ -8,6 +8,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "node --test",
+    "debug": "node --inspect-brk=127.0.0.1:9229 src/index.ts",
     "start": "node src/index.ts"
   },
   "devDependencies": {
