@@ -1,4 +1,4 @@
-import type { MenuCategory } from './menu-types.ts'
+import type { MenuCategory, MenuItem, MenuSearchResult } from './menu-types.ts'
 import { installDbeaver } from '../pipelines/dbeaver.ts'
 import { printStyled } from '../helpers/print-styled.ts'
 
@@ -33,4 +33,27 @@ export function menuCategory(): MenuCategory[] {
             items: [],
         },
     ]
+}
+
+export function findMenuItemById(categories: readonly MenuCategory[], id: string | null): MenuItem | undefined {
+    for (const category of categories) {
+        const match = category.items.find((item) => item.id === id)
+        if (match) {
+            return match
+        }
+    }
+    return undefined
+}
+
+export function findSearchMatches(categories: readonly MenuCategory[], query: string): MenuSearchResult[] {
+    const needle = query.trim().toLowerCase()
+    const matches: MenuSearchResult[] = []
+    for (const cat of categories) {
+        cat.items
+            .filter((f) => `${f.id} ${f.label}`.toLowerCase().includes(needle))
+            .forEach((item) => {
+                matches.push({ categoryLabel: cat.label, item: item })
+            })
+    }
+    return matches
 }

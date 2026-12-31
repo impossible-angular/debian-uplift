@@ -29,8 +29,7 @@ const ANSI_CODES: Record<AnsiColor, string> = {
 const ANSI_COLOR_VALUES: readonly string[] = Object.values(AC)
 
 function isAnsiColor(candidate: string): candidate is AnsiColor {
-    const isKnown = ANSI_COLOR_VALUES.includes(candidate)
-    return isKnown
+    return ANSI_COLOR_VALUES.includes(candidate)
 }
 
 function stringifyUnknown(value: unknown): string {

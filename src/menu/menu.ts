@@ -1,47 +1,21 @@
 import readline from 'node:readline'
 import { stdin as input, stdout as output } from 'node:process'
-import type { MenuCategory, MenuItem } from './menu-types.ts'
+import type { MenuCategory, MenuSearchResult } from './menu-types.ts'
 import { AC, printStyled } from '../helpers/print-styled.ts'
+import { findMenuItemById, findSearchMatches } from './menu-category.ts'
+import { format } from 'node:util'
 
-const DEFAULT_PROMPT = 'Select an option or find a menu:'
+const DEFAULT_PROMPT = 'Enter ID or keyword: '
+const SEARCH_RUN = 'Press Enter to run [%s]: '
+const SEARCH_EXIT = 'Esc: reset search | Enter: clear input:'
+
 const MIN_SEARCH_CHARS = 3
-
-interface SearchMatch {
-    categoryLabel: string
-    item: MenuItem
-}
 
 interface MenuViewState {
     buffer: string
     inSearch: boolean
-    searchResults: SearchMatch[]
+    searchResults: MenuSearchResult[]
     promptLabel: string
-}
-
-function flattenItems(categories: readonly MenuCategory[]): MenuItem[] {
-    const items: MenuItem[] = []
-    for (const cat of categories) {
-        for (const item of cat.items) {
-            items.push(item)
-        }
-    }
-    return items
-}
-
-function findSearchMatches(categories: readonly MenuCategory[], query: string): SearchMatch[] {
-    const needle = query.trim().toLowerCase()
-    const matches: SearchMatch[] = []
-
-    for (const cat of categories) {
-        for (const item of cat.items) {
-            const hay = `${item.id} ${item.label} ${cat.label}`.toLowerCase()
-            if (hay.includes(needle)) {
-                matches.push({ categoryLabel: cat.label, item })
-            }
-        }
-    }
-
-    return matches
 }
 
 function renderMenu(categories: readonly MenuCategory[], state: MenuViewState): void {
@@ -67,134 +41,151 @@ function renderMenu(categories: readonly MenuCategory[], state: MenuViewState): 
     output.write(`\n${state.promptLabel} ${state.buffer}`)
 }
 
-function readLineRaw(
-    categories: readonly MenuCategory[],
-    state: MenuViewState,
-): Promise<{ line: string; keyName?: string }> {
+function readLineRaw(categories: readonly MenuCategory[]): Promise<{ menuId: string | null }> {
     return new Promise((resolve) => {
-        // setup listener
+        const state: MenuViewState = {
+            buffer: '',
+            inSearch: false,
+            searchResults: [],
+            promptLabel: DEFAULT_PROMPT,
+        }
         const wasRaw = Boolean(input.isRaw)
-        readline.emitKeypressEvents(input)
-        // immediate single-key reads for interactive terminal isTTY=true
-        if (input.isTTY) {
+
+        // Clear the visible screen and move the cursor back to the top-left corner.
+        const redrawMenu = () => {
+            output.write('\x1b[2J\x1b[H')
+            renderMenu(categories, state)
+        }
+
+        // Attach keypress decoding, enable raw single-key mode, and resume the input stream.
+        const setupInput = () => {
+            readline.emitKeypressEvents(input) // decode raw input chunks into 'keypress' events
             input.setRawMode(true)
-        }
-        // events won't arrive until resume() runs
-        input.resume()
-
-        let buffer = state.buffer
-        let inSearch = state.inSearch
-        let searchResults = state.searchResults
-        let promptLabel = state.promptLabel
-
-        const redraw = () => {
-            if (output.isTTY) {
-                output.write('\x1b[2J\x1b[H')
-            }
-            renderMenu(categories, { buffer, inSearch, searchResults, promptLabel })
+            input.resume() // unpause stdin so keypress events can flow
         }
 
-        // Remove the keypress listener and restore the TTY to its original raw-mode state.
-        const cleanup = () => {
+        // Remove the keypress listener, restore TTY raw mode, and pause the input stream.
+        const cleanupInput = () => {
             input.off('keypress', onKeypress)
-            if (input.isTTY) {
-                input.setRawMode(wasRaw)
+            input.setRawMode(wasRaw)
+            input.pause() // stop flowing stdin so the event loop can exit cleanly
+        }
+
+        const finishWith = (menuId: string | null) => {
+            cleanupInput()
+            output.write('\n')
+            resolve({ menuId })
+        }
+
+        const resetSearch = () => {
+            state.buffer = ''
+            state.promptLabel = DEFAULT_PROMPT
+            redrawMenu()
+        }
+
+        const syncSearchState = () => {
+            if (state.buffer.trim().length >= MIN_SEARCH_CHARS) {
+                state.inSearch = true
+                state.searchResults = findSearchMatches(categories, state.buffer)
+                state.promptLabel =
+                    state.searchResults.length === 1 ? format(SEARCH_RUN, state.searchResults[0].item.id) : SEARCH_EXIT
+            } else {
+                state.inSearch = false
+                state.searchResults = []
+                state.promptLabel = DEFAULT_PROMPT
             }
+            redrawMenu()
         }
 
         const onKeypress = (str: string, key: readline.Key) => {
-            if (key.ctrl && key.name === 'c') {
-                cleanup()
-                output.write('\n')
-                resolve({ line: '0', keyName: 'c' })
-                return
-            }
-
-            if (key.name === 'return') {
-                cleanup()
-                output.write('\n')
-                state.buffer = buffer
-                state.inSearch = inSearch
-                state.searchResults = searchResults
-                state.promptLabel = promptLabel
-                resolve({ line: buffer.trim(), keyName: 'return' })
-                return
-            }
-
-            if (key.name === 'backspace') {
-                buffer = buffer.slice(0, -1)
-                if (buffer.trim().length >= MIN_SEARCH_CHARS) {
-                    inSearch = true
-                    searchResults = findSearchMatches(categories, buffer)
-                    promptLabel =
-                        searchResults.length === 1
-                            ? `Press Enter to run [${searchResults[0].item.id}]`
-                            : 'Press Enter to exit from search: '
-                } else {
-                    inSearch = false
-                    searchResults = []
-                    promptLabel = DEFAULT_PROMPT
+            const isPrintableChar = (str: string | undefined, key: readline.Key): boolean => {
+                const isControlChar = (ch: string): boolean => {
+                    const code = ch.charCodeAt(0)
+                    return code < 0x20 || code === 0x7f
                 }
-                redraw()
-                return
+                return Boolean(str) && !key.ctrl && !key.meta && !isControlChar(str!)
             }
 
-            if (str && !key.ctrl && !key.meta) {
-                buffer = `${buffer}${str}`
-                if (buffer.trim().length >= MIN_SEARCH_CHARS) {
-                    inSearch = true
-                    searchResults = findSearchMatches(categories, buffer)
-                    promptLabel =
-                        searchResults.length === 1
-                            ? `Press Enter to chose [${searchResults[0].item.id}]`
-                            : 'Press Enter to exit from search'
-                }
-                redraw()
+            switch (true) {
+                case key.ctrl && key.name === 'c':
+                    finishWith('0')
+                    return
+
+                case key.name === 'backspace':
+                    state.buffer = state.buffer.slice(0, -1)
+                    syncSearchState()
+                    break
+
+                case key.name === 'return' || key.name === 'enter':
+                    if (state.searchResults.length === 1) {
+                        finishWith(state.searchResults[0].item.id)
+                        return
+                    }
+                    resetSearch()
+                    break
+
+                case key.name === 'escape':
+                    state.searchResults = []
+                    resetSearch()
+                    break
+
+                case isPrintableChar(str, key):
+                    state.buffer = `${state.buffer}${str}`
+                    syncSearchState()
+                    break
             }
         }
 
-        redraw()
-        // attach listener
+        redrawMenu()
+        setupInput()
+        input.on('keypress', onKeypress)
+    })
+}
+
+function waitForAnyKey(prompt = 'Press any key to continue...'): Promise<void> {
+    return new Promise((resolve) => {
+        const wasRaw = Boolean(input.isRaw)
+
+        const onKeypress = () => {
+            input.off('keypress', onKeypress)
+            input.setRawMode(wasRaw)
+            output.write('\n')
+            resolve()
+        }
+
+        output.write(`\n${prompt}`)
+        readline.emitKeypressEvents(input)
+        input.setRawMode(true)
+        input.resume()
         input.on('keypress', onKeypress)
     })
 }
 
 export async function menu(categories: MenuCategory[]): Promise<void> {
-    const allItems = flattenItems(categories)
-    const state: MenuViewState = {
-        buffer: '',
-        inSearch: false,
-        searchResults: [],
-        promptLabel: DEFAULT_PROMPT,
-    }
-
     try {
         while (true) {
-            const { line } = await readLineRaw(categories, state)
-
-            if (state.inSearch) {
-                state.promptLabel = DEFAULT_PROMPT
-                state.buffer = ''
-                continue
-            }
-
-            state.buffer = ''
-
-            if (line === '0') {
+            const { menuId } = await readLineRaw(categories)
+            // exit
+            if (menuId === '0') {
                 break
             }
-
-            const action = allItems.find((item) => item.id === line)
-            if (!action) {
-                printStyled([AC.red, 'Unknown option: '], [AC.green, line])
+            // check if menu id exit
+            const actionItem = findMenuItemById(categories, menuId)
+            if (!actionItem) {
+                printStyled([AC.red, 'Unknown option: '], [AC.green, menuId])
                 continue
             }
-
+            // run menu action
             try {
-                await action.run()
+                printStyled([AC.green, '------------------------------------------------------------'])
+                printStyled([AC.green, `Run: ${actionItem.id}) ${actionItem.label}`])
+                printStyled([AC.green, '------------------------------------------------------------'])
+                await actionItem.run()
+                printStyled([AC.green, '------------------------------------------------------------'])
             } catch (err) {
-                printStyled([AC.red, `Error running ${action.label}:`], err)
+                printStyled([AC.red, `Error running ${actionItem.label}:`], err)
             }
+            await waitForAnyKey()
         }
     } finally {
         input.pause()

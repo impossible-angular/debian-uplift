@@ -4,7 +4,7 @@ import { isRunningUnderSu } from './helpers/env.ts'
 import { printStyled } from './helpers/print-styled.ts'
 import { runDirect } from './menu/run-direct.ts'
 
-export interface CliIo {
+interface CliIo {
     isRunningUnderSu: () => Promise<boolean>
     menuCategory: typeof menuCategory
     menu: typeof menu
@@ -14,7 +14,7 @@ export interface CliIo {
     exit: (code: number) => void
 }
 
-export function createDefaultIo(): CliIo {
+function createDefaultIo(): CliIo {
     return {
         isRunningUnderSu,
         menuCategory,
@@ -32,11 +32,11 @@ export function createDefaultIo(): CliIo {
     }
 }
 
-export interface CliArgs {
+interface CliArgs {
     runId: string | null
 }
 
-export function parseCliArgs(argv: readonly string[]): CliArgs {
+function parseCliArgs(argv: readonly string[]): CliArgs {
     let runId: string | null = null
 
     for (let i = 0; i < argv.length; i += 1) {
@@ -65,21 +65,12 @@ export async function runCli(
         return
     }
 
-    let args: CliArgs = {} as CliArgs
     try {
-        args = parseCliArgs(argv)
-    } catch (err) {
-        io.error(err)
-        io.exit(1)
-        return
-    }
-
-    const menu = io.menuCategory()
-
-    try {
+        const args: CliArgs = parseCliArgs(argv)
         if (args.runId) {
             await io.runDirect(args.runId)
         } else {
+            const menu = io.menuCategory()
             await io.menu(menu)
         }
     } catch (err) {

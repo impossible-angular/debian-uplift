@@ -9,3 +9,8 @@ export interface MenuCategory {
     label: string
     items: MenuItem[]
 }
+
+export interface MenuSearchResult {
+    categoryLabel: string
+    item: MenuItem
+}
