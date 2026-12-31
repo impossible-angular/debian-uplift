@@ -2,14 +2,13 @@ import { menuCategory } from './menu/menu-category.ts'
 import { menu } from './menu/menu.ts'
 import { isRunningUnderSu } from './helpers/env.ts'
 import { printStyled } from './helpers/print-styled.ts'
-import type { MenuCategory } from './menu/menu-types.ts'
 import { runDirect } from './menu/run-direct.ts'
 
 export interface CliIo {
     isRunningUnderSu: () => Promise<boolean>
     menuCategory: typeof menuCategory
     menu: typeof menu
-    runDirect: (packageId: string, menuCategory: MenuCategory[]) => Promise<void>
+    runDirect: (packageId: string) => Promise<void>
     log: (message: string) => void
     error: (message: unknown) => void
     exit: (code: number) => void
@@ -18,9 +17,9 @@ export interface CliIo {
 export function createDefaultIo(): CliIo {
     return {
         isRunningUnderSu,
-        menuCategory: menuCategory,
-        menu: menu,
-        runDirect: (packageId, menuCategory) => runDirect(packageId, menuCategory),
+        menuCategory,
+        menu,
+        runDirect: (packageId) => runDirect(packageId, menuCategory),
         log: (message) => {
             printStyled(message)
         },
@@ -66,7 +65,7 @@ export async function runCli(
         return
     }
 
-    let args: CliArgs
+    let args: CliArgs = {} as CliArgs
     try {
         args = parseCliArgs(argv)
     } catch (err) {
@@ -78,8 +77,8 @@ export async function runCli(
     const menu = io.menuCategory()
 
     try {
-        if (args) {
-            await io.runDirect(args.runId, io.menuCategory())
+        if (args.runId) {
+            await io.runDirect(args.runId)
         } else {
             await io.menu(menu)
         }
