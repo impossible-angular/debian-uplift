@@ -19,7 +19,7 @@ function createDefaultIo(): CliIo {
         isRunningUnderSu,
         menuCategory,
         menu,
-        runDirect: (packageId) => runDirect(packageId, menuCategory),
+        runDirect: (menuId) => runDirect(menuId, menuCategory),
         log: (message) => {
             printStyled(message)
         },
@@ -33,7 +33,7 @@ function createDefaultIo(): CliIo {
 }
 
 interface CliArgs {
-    runId: string | null
+    menuId: string | null
 }
 
 function parseCliArgs(argv: readonly string[]): CliArgs {
@@ -45,13 +45,13 @@ function parseCliArgs(argv: readonly string[]): CliArgs {
         if (arg.startsWith('--run=')) {
             const value = arg.slice('--run='.length).trim()
             if (!value) {
-                throw new Error('Empty value for --run= (expected e.g. --run=202)')
+                throw new Error('Empty value for --run= ( expected e.g. --run=202 )')
             }
             runId = value
         }
     }
 
-    return { runId }
+    return { menuId: runId }
 }
 
 export async function runCli(
@@ -67,8 +67,8 @@ export async function runCli(
 
     try {
         const args: CliArgs = parseCliArgs(argv)
-        if (args.runId) {
-            await io.runDirect(args.runId)
+        if (args.menuId) {
+            await io.runDirect(args.menuId)
         } else {
             const menu = io.menuCategory()
             await io.menu(menu)

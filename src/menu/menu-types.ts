@@ -1,6 +1,7 @@
 export interface MenuItem {
     id: string
     label: string
+    description: string
     run: () => Promise<void>
 }
 

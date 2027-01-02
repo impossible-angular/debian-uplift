@@ -4,6 +4,7 @@ import type { MenuCategory, MenuSearchResult } from './menu-types.ts'
 import { AC, printStyled } from '../helpers/print-styled.ts'
 import { findMenuItemById, findSearchMatches } from './menu-category.ts'
 import { format } from 'node:util'
+import { installYesNo, waitForAnyKey } from '../helpers/prompt.ts'
 
 const DEFAULT_PROMPT = 'Enter ID or keyword: '
 const SEARCH_RUN = 'Press Enter to run [%s]: '
@@ -41,7 +42,8 @@ function renderMenu(categories: readonly MenuCategory[], state: MenuViewState): 
     output.write(`\n${state.promptLabel} ${state.buffer}`)
 }
 
-function readLineRaw(categories: readonly MenuCategory[]): Promise<{ menuId: string | null }> {
+// return 0 or menuId
+function readLineRaw(categories: readonly MenuCategory[]): Promise<{ menuId: string }> {
     return new Promise((resolve) => {
         const state: MenuViewState = {
             buffer: '',
@@ -71,7 +73,7 @@ function readLineRaw(categories: readonly MenuCategory[]): Promise<{ menuId: str
             input.pause() // stop flowing stdin so the event loop can exit cleanly
         }
 
-        const finishWith = (menuId: string | null) => {
+        const finishWith = (menuId: string) => {
             cleanupInput()
             output.write('\n')
             resolve({ menuId })
@@ -116,6 +118,7 @@ function readLineRaw(categories: readonly MenuCategory[]): Promise<{ menuId: str
                     syncSearchState()
                     break
 
+                // KEY CONDITION return proper id or reset search
                 case key.name === 'return' || key.name === 'enter':
                     if (state.searchResults.length === 1) {
                         finishWith(state.searchResults[0].item.id)
@@ -142,23 +145,12 @@ function readLineRaw(categories: readonly MenuCategory[]): Promise<{ menuId: str
     })
 }
 
-function waitForAnyKey(prompt = 'Press any key to continue...'): Promise<void> {
-    return new Promise((resolve) => {
-        const wasRaw = Boolean(input.isRaw)
-
-        const onKeypress = () => {
-            input.off('keypress', onKeypress)
-            input.setRawMode(wasRaw)
-            output.write('\n')
-            resolve()
-        }
-
-        output.write(`\n${prompt}`)
-        readline.emitKeypressEvents(input)
-        input.setRawMode(true)
-        input.resume()
-        input.on('keypress', onKeypress)
-    })
+function showDescription(item: { id: string; label: string; description: string }): void {
+    printStyled([AC.green, '------------------------------------------------------------'])
+    printStyled([AC.green, `     ${item.id}) ${item.label}`])
+    printStyled([AC.green, '------------------------------------------------------------'])
+    output.write(`${item.description}\n`)
+    printStyled([AC.green, '------------------------------------------------------------'])
 }
 
 export async function menu(categories: MenuCategory[]): Promise<void> {
@@ -169,21 +161,19 @@ export async function menu(categories: MenuCategory[]): Promise<void> {
             if (menuId === '0') {
                 break
             }
-            // check if menu id exit
-            const actionItem = findMenuItemById(categories, menuId)
-            if (!actionItem) {
-                printStyled([AC.red, 'Unknown option: '], [AC.green, menuId])
-                continue
-            }
             // run menu action
             try {
-                printStyled([AC.green, '------------------------------------------------------------'])
-                printStyled([AC.green, `Run: ${actionItem.id}) ${actionItem.label}`])
-                printStyled([AC.green, '------------------------------------------------------------'])
+                const actionItem = findMenuItemById(categories, menuId)!
+                showDescription(actionItem)
+                const shouldInstall = await installYesNo()
+                if (!shouldInstall) {
+                    await waitForAnyKey()
+                    continue
+                }
                 await actionItem.run()
-                printStyled([AC.green, '------------------------------------------------------------'])
+                printStyled([AC.green, '----------------------- Completed --------------------------'])
             } catch (err) {
-                printStyled([AC.red, `Error running ${actionItem.label}:`], err)
+                printStyled([AC.red, 'Error running...'], err)
             }
             await waitForAnyKey()
         }

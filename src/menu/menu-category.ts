@@ -1,5 +1,5 @@
 import type { MenuCategory, MenuItem, MenuSearchResult } from './menu-types.ts'
-import { installDbeaver } from '../pipelines/dbeaver.ts'
+import { dbeaverSpec, installDBeaver } from '../pipelines/dbeaver.ts'
 import { printStyled } from '../helpers/print-styled.ts'
 
 export function menuCategory(): MenuCategory[] {
@@ -16,11 +16,13 @@ export function menuCategory(): MenuCategory[] {
                 {
                     id: '201',
                     label: 'Install DBeaver',
-                    run: () => installDbeaver(),
+                    description: dbeaverSpec.description,
+                    run: () => installDBeaver(),
                 },
                 {
                     id: '202',
                     label: 'Install Test',
+                    description: 'Install Test Description',
                     run: async () => {
                         printStyled('Test')
                     },
@@ -35,7 +37,7 @@ export function menuCategory(): MenuCategory[] {
     ]
 }
 
-export function findMenuItemById(categories: readonly MenuCategory[], id: string | null): MenuItem | undefined {
+export function findMenuItemById(categories: readonly MenuCategory[], id: string): MenuItem | undefined {
     for (const category of categories) {
         const match = category.items.find((item) => item.id === id)
         if (match) {
